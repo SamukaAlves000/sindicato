@@ -1,0 +1,6 @@
+{
+  "name": "Sindicato Rural de Campos Belos",
+  "description": "Website institucional para o Sindicato Rural de Campos Belos com portal de notícias, eventos e votação para Rainha do Rodeio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
