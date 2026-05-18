@@ -1,53 +1,23 @@
-import express from 'express';
-import { fileURLToPath } from 'node:url';
-import { dirname, join, resolve } from 'node:path';
-import bootstrap from './main.server';
-import { renderApplication } from '@angular/platform-server';
+import { AngularAppEngine, createRequestHandler } from '@angular/ssr'
+import { getContext } from '@netlify/angular-runtime/context.mjs'
 
-export function app(): express.Express {
-  const server = express();
-  const serverDistFolder = dirname(fileURLToPath(import.meta.url));
-  const browserDistFolder = resolve(serverDistFolder, '../browser');
+const angularAppEngine = new AngularAppEngine()
 
-  server.set('view engine', 'html');
-  server.set('views', browserDistFolder);
+export async function netlifyAppEngineHandler(request: Request): Promise<Response> {
+  const context = getContext()
 
-  server.use(express.static(browserDistFolder, {
-    maxAge: '1y',
-    index: 'index.html',
-  }));
+  // Example API endpoints can be defined here.
+  // Uncomment and define endpoints as necessary.
+  // const pathname = new URL(request.url).pathname;
+  // if (pathname === '/api/hello') {
+  //   return Response.json({ message: 'Hello from the API' });
+  // }
 
-  // Use server.use for rendering Angular to avoid route extraction complexity in Express 5
-  server.use((req, res, next) => {
-    // Skip static files (they are handled by express.static middleware above)
-    // But express.static 'next()' if not found.
-    
-    const { protocol, originalUrl, headers } = req;
-    const url = `${protocol}://${headers.host}${originalUrl}`;
-
-    renderApplication(bootstrap, {
-      document: '<app-root></app-root>',
-      url,
-      // @ts-ignore
-      allowedHosts: [headers.host],
-    })
-    .then((html: string) => res.send(html))
-    .catch((err: any) => next(err));
-  });
-
-  return server;
+  const result = await angularAppEngine.handle(request, context)
+  return result || new Response('Not found', { status: 404 })
 }
 
-export const reqHandler = app();
-
-function run(): void {
-  const port = process.env['PORT'] || 4000;
-  const server = app();
-  server.listen(port, () => {
-    console.log(`Node Express server listening on http://localhost:${port}`);
-  });
-}
-
-if (process.env['PORT'] || !process.env['NG_SERVER_ENTRY']) {
-  run();
-}
+/**
+ * The request handler used by the Angular CLI (dev-server and during build).
+ */
+export const reqHandler = createRequestHandler(netlifyAppEngineHandler)
